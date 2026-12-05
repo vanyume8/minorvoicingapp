@@ -1,0 +1,8 @@
+{
+  "name": "minorvoicingapp",
+  "private": true,
+  "description": "Minor ii-V-i voicing explorer, ear trainer and YouTube transcription looper",
+  "scripts": {
+    "test": "node --test"
+  }
+}
