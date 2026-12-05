@@ -100,6 +100,28 @@ select.isel { font-size: 11px; padding: 4px 8px; border-radius: 8px; border: 0.5
 .leg-item { display: flex; align-items: center; gap: 4px; font-size: 10px; color: #555; }
 .leg-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .leg-sq   { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+/* Ear training */
+.et-section { margin: 0 16px 16px; border: 1px solid #ccc; border-radius: 8px; overflow: hidden; }
+.et-header  { background: #1a2e44; color: #e8f0f8; font-size: 12px; font-weight: 500; padding: 7px 12px; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.et-header .et-caret { margin-left: auto; color: #7aa4cc; font-size: 11px; }
+.et-score   { color: #7aa4cc; font-size: 10px; font-weight: 400; }
+.et-body    { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; background: #f8f8f6; font-size: 11px; color: #222; }
+.et-opts    { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 10px; color: #555; }
+.et-opts label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.et-prompt  { font-size: 12px; color: #111; }
+.et-prompt strong { color: #1a2e44; }
+.et-q       { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.et-q .ctrl-label { width: 96px; }
+.btn.et-ok  { background: #e8f4e8; border-color: #4a8a4a; color: #2a5a2a; font-weight: 600; }
+.btn.et-bad { background: #fbe9e9; border-color: #b04040; color: #900; font-weight: 600; }
+.et-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.et-main    { font-size: 12px; padding: 6px 14px; border-radius: 8px; border: 1px solid #1a2e44; background: #1a2e44; color: #e8f0f8; cursor: pointer; font-family: Arial, sans-serif; font-weight: 500; }
+.et-main:disabled { opacity: 0.4; cursor: default; }
+.et-feedback { background: #fff; border: 0.5px solid #ccc; border-radius: 8px; padding: 8px 10px; line-height: 1.65; display: flex; flex-direction: column; gap: 4px; }
+.et-line.ok  { color: #2a5a2a; }
+.et-line.bad { color: #900; }
+.et-reveal  { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; margin-top: 4px; }
+.et-reveal .chord-grid { width: auto; min-width: 120px; }
 </style>
 </head>
 <body>
@@ -200,6 +222,50 @@ select.isel { font-size: 11px; padding: 4px 8px; border-radius: 8px; border: 0.5
 
 
 
+  <!-- Ear training -->
+  <div class="et-section" id="et-section">
+    <div class="et-header" onclick="etToggle()">
+      <span>&#127911;&nbsp; Ear training &#8212; name that voicing</span>
+      <span class="et-score" id="et-score"></span>
+      <span class="et-caret" id="et-caret">&#9660; open</span>
+    </div>
+    <div class="et-body" id="et-body" style="display:none;">
+      <div class="et-opts">
+        <span>Formula follows the explorer above (<strong id="et-formula"></strong>).</span>
+        <label>Key
+          <select class="isel" id="et-keymode" onchange="etNew()">
+            <option value="random" selected>Random key</option>
+            <option value="explorer">Explorer&#8217;s key</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="et-bass" checked> LH bass root</label>
+        <label><input type="checkbox" id="et-topq" onchange="etRenderQuestion()"> Also name the top note</label>
+      </div>
+      <div class="et-prompt" id="et-prompt"></div>
+      <div class="et-actions">
+        <button class="btn" onclick="etPlay(false)">&#9654; Play</button>
+        <button class="btn" onclick="etPlay(true)">&#8597; Arpeggiate (bottom &#8594; top)</button>
+        <button class="btn" onclick="etPlayKey()">&#127929; Key reference (i chord)</button>
+      </div>
+      <div class="et-q">
+        <span class="ctrl-label">Which chord?</span>
+        <div class="btn-group" id="et-chord-btns"></div>
+      </div>
+      <div class="et-q">
+        <span class="ctrl-label">Voicing type?</span>
+        <div class="btn-group" id="et-type-btns"></div>
+      </div>
+      <div class="et-q" id="et-top-row" style="display:none;">
+        <span class="ctrl-label">Top note?</span>
+        <div class="btn-group" id="et-top-btns"></div>
+      </div>
+      <div class="et-actions">
+        <button class="et-main" id="et-check" onclick="etCheck()">Check</button>
+        <button class="et-main" id="et-next" onclick="etNew(true)" style="display:none;">Next &#9654;</button>
+      </div>
+      <div class="et-feedback" id="et-feedback" style="display:none;"></div>
+    </div>
+  </div>
   <!-- Manual button -->
   <div style="padding: 0 16px 16px; margin-top: -8px;">
     <button onclick="toggleManual()"
@@ -320,6 +386,18 @@ select.isel { font-size: 11px; padding: 4px 8px; border-radius: 8px; border: 0.5
 
       <div style="height:0.5px;background:#ddd;"></div>
 
+      <!-- Ear training -->
+      <div>
+        <div style="font-size:12px;font-weight:600;color:#1a2e44;margin-bottom:6px;">Ear training &#8212; name that voicing</div>
+        <p>Open the <strong>Ear training</strong> panel to practise hearing these voicings the way you&#8217;ll meet them when transcribing. The app plays one voicing from the current formula, in a random key (or the explorer&#8217;s key). You answer:</p>
+        <ul style="margin:5px 0 0 16px; display:flex; flex-direction:column; gap:3px;">
+          <li><strong>Which chord?</strong> &#8212; the ii, V or i of the key shown.</li>
+          <li><strong>Voicing type?</strong> &#8212; Type A or Type B. Listen to the bottom voice: on the ii and i, Type A has the b3 on the bottom.</li>
+          <li><strong>Top note?</strong> (optional) &#8212; name the highest note, the one that carries the melody of the comping.</li>
+        </ul>
+        <p style="margin-top:6px;"><em>Play</em> sounds the chord, <em>Arpeggiate</em> rolls it bottom to top, and <em>Key reference</em> plays the tonic minor chord so you can hear the key. After <em>Check</em>, the voicing is revealed in grid form with each note&#8217;s function, and your score and streak are kept at the top of the panel.</p>
+      </div>
+      <div style="height:0.5px;background:#ddd;"></div>
       <!-- Print -->
       <div>
         <div style="font-size:12px;font-weight:600;color:#1a2e44;margin-bottom:6px;">Download print sheet</div>
@@ -350,6 +428,7 @@ select.isel { font-size: 11px; padding: 4px 8px; border-radius: 8px; border: 0.5
   </div>
 
 </div>
+<script src="ear-trainer.js"></script>
 <script>
 // ── Manual toggle ─────────────────────────────────────────────────────────────
 function toggleManual() {
@@ -635,11 +714,13 @@ function setKey(k) {
   S.key = k;
   document.querySelectorAll('[id^=kb-]').forEach(function(b,i){ b.className='btn'+(i===k?' ak':''); });
   render();
+  etSync();
 }
 function setFormula(f) {
   S.formula = f;
   ['HN','LN','R'].forEach(function(x){ document.getElementById('btn-'+x).className='btn'+(x===f?' ag':''); });
   render();
+  etSync();
 }
 function setInterval(iv) { S.interval=iv; render(); }
 function setDir(d) {
@@ -809,6 +890,171 @@ function printAllKeys() {
     c.appendChild(b);
   });
 })();
+
+// ── Ear training — name that voicing ─────────────────────────────────────────
+// Plays a random voicing from the current formula; the student names the chord
+// (ii / V / i), the voicing type (A / B) and, optionally, the top note.
+// Pure logic lives in ear-trainer.js (window.EarTrainer).
+// Note: this file defines its own global setInterval() for the grid control,
+// so only setTimeout is used below.
+var ET = { q:null, ans:{ chord:null, type:null, top:null }, checked:false,
+           score:{ right:0, total:0, streak:0, best:0 }, open:false, actx:null };
+
+function etToggle() {
+  ET.open = !ET.open;
+  document.getElementById('et-body').style.display = ET.open ? 'flex' : 'none';
+  document.getElementById('et-caret').innerHTML = ET.open ? '&#9650; close' : '&#9660; open';
+  if (ET.open && !ET.q) etNew();
+}
+
+function etNew(autoplay) {
+  var fixed = document.getElementById('et-keymode').value === 'explorer';
+  ET.q = EarTrainer.makeQuestion(IV, S.formula, { key: fixed ? S.key : null, previous: ET.q });
+  ET.ans = { chord:null, type:null, top:null };
+  ET.checked = false;
+  etRenderQuestion();
+  if (autoplay) etPlay(false);
+}
+
+// Called when the explorer's formula or key changes.
+function etSync() {
+  if (!ET.q) return;
+  if (ET.q.formula !== S.formula ||
+      (document.getElementById('et-keymode').value === 'explorer' && ET.q.key !== S.key)) etNew();
+}
+
+function etBtn(group, value, label) {
+  var cls = 'btn';
+  var picked = ET.ans[group] === value;
+  if (ET.checked) {
+    var correct = group === 'chord' ? ET.q.chord : group === 'type' ? ET.q.type : ET.q.topPc;
+    if (value === correct) cls += ' et-ok';
+    else if (picked) cls += ' et-bad';
+  } else if (picked) {
+    cls += ' ab';
+  }
+  var arg = typeof value === 'number' ? value : "'" + value + "'";
+  return '<button class="'+cls+'" onclick="etAnswer(\''+group+'\','+arg+')">'+label+'</button>';
+}
+
+function etRenderQuestion() {
+  var q = ET.q; if (!q) return;
+  var topOn = document.getElementById('et-topq').checked;
+  document.getElementById('et-formula').textContent = S.formula;
+  document.getElementById('et-prompt').innerHTML =
+    'Key: <strong>' + KEY_NAMES[q.key] + ' minor</strong> &middot; formula <strong>' + q.formula +
+    '</strong>. Listen, then name what you hear.';
+  document.getElementById('et-chord-btns').innerHTML = EarTrainer.CHORDS.map(function(c){
+    return etBtn('chord', c, c + ' &nbsp;<span style="opacity:.7">' + sym(q.key, q.formula, 'A', c) + '</span>');
+  }).join('');
+  document.getElementById('et-type-btns').innerHTML =
+    etBtn('type', 'A', 'Type A') + etBtn('type', 'B', 'Type B');
+  document.getElementById('et-top-row').style.display = topOn ? 'flex' : 'none';
+  var tops = '';
+  for (var pc = 0; pc < 12; pc++) tops += etBtn('top', pc, noteName(pc, q.key));
+  document.getElementById('et-top-btns').innerHTML = tops;
+  var ready = ET.ans.chord && ET.ans.type && (!topOn || ET.ans.top !== null);
+  var chk = document.getElementById('et-check');
+  chk.style.display = ET.checked ? 'none' : '';
+  chk.disabled = !ready;
+  document.getElementById('et-next').style.display = ET.checked ? '' : 'none';
+  if (!ET.checked) document.getElementById('et-feedback').style.display = 'none';
+  var s = ET.score;
+  document.getElementById('et-score').textContent = s.total
+    ? s.right + '/' + s.total + ' · streak ' + s.streak + ' · best ' + s.best : '';
+}
+
+function etAnswer(group, value) {
+  if (ET.checked) return;
+  ET.ans[group] = value;
+  etRenderQuestion();
+}
+
+function etCheck() {
+  var q = ET.q, topOn = document.getElementById('et-topq').checked;
+  var r = EarTrainer.grade(q, { chord: ET.ans.chord, type: ET.ans.type, top: topOn ? ET.ans.top : null });
+  ET.score = EarTrainer.updateScore(ET.score, r);
+  ET.checked = true;
+  etRenderQuestion();
+
+  var voices = getVoices(q.key, q.formula, q.type, q.chord);
+  var lbls   = LBL[q.formula][q.type][q.chord];
+  var chordSym = sym(q.key, q.formula, q.type, q.chord);
+  var lines = [];
+  lines.push(etLine(r.chord, 'Chord: it was the <strong>' + q.chord + '</strong> chord, ' + chordSym + '.'));
+  lines.push(etLine(r.type, 'Type: <strong>Type ' + q.type + '</strong> &#8212; the bottom voice was the <strong>' +
+    lbls[0] + '</strong> (' + voices[0].name + '). ' +
+    'On the ' + q.chord + ' chord, Type A has the <strong>' + LBL[q.formula].A[q.chord][0] +
+    '</strong> on the bottom and Type B has the <strong>' + LBL[q.formula].B[q.chord][0] + '</strong>.'));
+  if (r.top !== null) {
+    lines.push(etLine(r.top, 'Top note: <strong>' + noteName(q.topPc, q.key) + '</strong> (' + lbls[3] + ').'));
+  }
+  // Reveal the voicing, top to bottom, in the same style as the grids.
+  var tbl = '<div class="chord-grid"><div class="chord-grid-header">' + chordSym + ' &middot; Type ' + q.type +
+            '</div><table>';
+  for (var row = 3; row >= 0; row--) {
+    var c = row === 0 ? ' class="bot"' : '';
+    tbl += '<tr><td' + c + '>' + voices[row].name + '<span class="iv">' + lbls[row] + '</span></td></tr>';
+  }
+  tbl += '</table></div>';
+  var head = r.allCorrect ? '<strong style="color:#2a5a2a">&#10003; Nice ear!</strong>'
+                          : '<strong style="color:#900">Not quite &#8212; play it again and compare.</strong>';
+  var fb = document.getElementById('et-feedback');
+  fb.innerHTML = head + lines.join('') +
+    '<div class="et-reveal">' + tbl +
+    '<div style="flex:1;min-width:160px;color:#555;">Use <em>Arpeggiate</em> to hear each voice from bottom to top, ' +
+    'then sing the top line &#8212; that&#8217;s the voice you&#8217;ll hear most clearly on a record.</div></div>';
+  fb.style.display = 'flex';
+}
+
+function etLine(ok, text) {
+  return '<div class="et-line ' + (ok ? 'ok' : 'bad') + '">' + (ok ? '&#10003; ' : '&#10007; ') + text + '</div>';
+}
+
+// ── Audio (Web Audio, simple electric-piano-ish tone) ──
+function etCtx() {
+  if (!ET.actx) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ET.actx = new AC();
+  }
+  if (ET.actx.state === 'suspended') ET.actx.resume();
+  return ET.actx;
+}
+
+function etNote(ctx, midi, start, dur, vol) {
+  var f = EarTrainer.midiToFreq(midi);
+  var g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(vol, start + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  g.connect(ctx.destination);
+  [['triangle', 1, 1], ['sine', 2, 0.25]].forEach(function(p){
+    var o = ctx.createOscillator();
+    o.type = p[0]; o.frequency.value = f * p[1];
+    var og = ctx.createGain(); og.gain.value = p[2];
+    o.connect(og); og.connect(g);
+    o.start(start); o.stop(start + dur + 0.05);
+  });
+}
+
+function etPlay(arp) {
+  var ctx = etCtx(); if (!ctx || !ET.q) return;
+  var t = ctx.currentTime + 0.05;
+  if (document.getElementById('et-bass').checked) etNote(ctx, ET.q.bass, t, arp ? 3.2 : 2.2, 0.16);
+  ET.q.midi.forEach(function(m, i){
+    etNote(ctx, m, arp ? t + i * 0.45 : t, arp ? 3.2 - i * 0.45 : 2.2, 0.11);
+  });
+}
+
+// Plays the tonic minor triad (with root in the bass) so the student hears the key.
+function etPlayKey() {
+  var ctx = etCtx(); if (!ctx || !ET.q) return;
+  var t = ctx.currentTime + 0.05, r = 48 + ET.q.key;
+  etNote(ctx, 36 + ET.q.key, t, 1.8, 0.16);
+  [r, r + 3, r + 7].forEach(function(m){ etNote(ctx, m, t, 1.8, 0.1); });
+}
+
 
 render();
 </script>
