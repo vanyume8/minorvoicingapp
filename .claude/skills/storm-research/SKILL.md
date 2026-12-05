@@ -9,6 +9,8 @@ A single question to a model returns the consensus framing. Real expertise comes
 
 Source: adapted from Ray Fu's guide "How to Make Claude Research Like a PhD in 5 Minutes" (raycfu.com), which applies the Stanford OVAL Lab STORM method (storm.genie.stanford.edu) as prompts.
 
+Don't use this for a quick factual lookup (a date, a definition, a single number): the four stages are meant for questions where perspectives genuinely differ.
+
 ## Before starting: pin down two inputs
 
 1. **Topic** — must be specific. "AI" is too broad; "the impact of AI coding agents on freelance software development rates in 2026" is researchable. If the user's topic is vague, propose a sharper framing (or two) and confirm, or proceed with the sharpest reasonable reading and state it.
@@ -20,7 +22,7 @@ When web search or fetch tools are available, use them during Stage 1 to gather 
 
 ## The four stages
 
-Run all four in order in one response unless the user asks to go step by step. Each stage builds on the previous ones; use clear headings so the result reads as one research file.
+Run all four in order in one response unless the user asks to go step by step. In step-by-step mode, deliver one stage, then stop and wait for the user to say "next" (or to redirect) before the following stage. Each stage builds on the previous ones; use clear headings so the result reads as one research file.
 
 ### Stage 1 — Multi-perspective scan
 
