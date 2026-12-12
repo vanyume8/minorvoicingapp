@@ -1,7 +1,7 @@
 \version "2.24.0"
 
 % BLUE FRIDAY: blank score for trumpet, piano and contrabass.
-% 4/4, concert key of D-flat. 3 bars per page, 3 pages (9 bars).
+% 4/4, concert key of D-flat. 3 bars per line, 3 lines per page, 3 pages (27 bars).
 % The trumpet staff is written for B-flat trumpet, so it shows E-flat (3 flats).
 
 #(set-default-paper-size "letter")
@@ -19,8 +19,9 @@
   right-margin = 12\mm
   ragged-last-bottom = ##f
   ragged-bottom = ##f
-  % Spread each page's single system down the whole page
-  system-system-spacing = #'((basic-distance . 20) (stretchability . 100))
+  page-count = 3
+  systems-per-page = 3
+  system-system-spacing = #'((basic-distance . 20) (padding . 8) (stretchability . 100))
   score-system-spacing = #'((basic-distance . 18) (padding . 4))
 }
 
@@ -29,10 +30,9 @@ global = {
   \time 4/4
 }
 
-% 9 empty bars, 3 per system, each system on its own page
+% 27 empty bars, 3 per line
 blank = {
-  s1 s1 s1 \break \pageBreak
-  s1 s1 s1 \break \pageBreak
+  \repeat unfold 8 { s1 s1 s1 \break }
   s1 s1 s1 \bar "|."
 }
 
